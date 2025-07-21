@@ -1,0 +1,75 @@
+﻿@page "/Account/Login"
+
+@* This form is static rendering which meant we restrict users to do others thing except only for login  *@
+<EditForm Model="LoginModel" method="post" OnValidSubmit="LoginAsync" FormName="login" Enhance>
+    <div class="card border-primary shadow-lg text-dark p-5" style="border-radius:24px; min-width:300px">
+        <div class="card-header text-dark fs-4 border-primary">Login</div>
+        <div class="card-body" style="opacity:1">
+            <DataAnnotationsValidator />
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="LoginModel.Email" class="form-control" autocomplete="username" aria-autocomplete="inline" />
+                <label for="email" class="form-label">Email Address</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText typeof="password" @bind-Value="LoginModel.Password" class="form-control" autocomplete="false"  />
+                <label for="password" class="form-label">User Password</label>
+            </div>
+            <div class="form-group align-content-end">
+                <button class="btn btn-success btn-lg float-right" type="submit" >Submit</button>
+               @*  <button class="btn btn-success btn-lg float-right" type="submit">Submit</button> *@
+            </div>
+            <hr class="text-primary" />
+        </div>
+        <div class="card-footer mt-5">
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="alert alert-danger">
+                    @ErrorMessage
+                </div>
+            }
+            else
+            {
+                <ValidationSummary class="form-control text-danger text-decoration-none p-4" />           
+            }
+        </div>
+    </div>
+
+</EditForm>
+@code{
+    string ErrorMessage = "";
+    public bool IsBusy { get; set; } = false;
+
+    [SupplyParameterFromForm]
+    private LoginUserRequestDTO LoginModel { get; set; } = new();
+
+    private async Task LoginAsync()
+    {
+        if (IsBusy) return; // stop users to add more info while this login is validating. 
+        ErrorMessage = "";
+        IsBusy = true;
+        var res = await accountService.LoginAsync(LoginModel);
+        if (!res.Flag)
+        {
+            IsBusy = false;
+            ErrorMessage = res.Message;
+        }
+        // just let users access right now while we are building, but in corrected version should be stop them. 
+        IsBusy = false;
+        NavManager.NavigateTo(uri: "app/home", true);
+    }
+
+    [CascadingParameter]
+    public Task<AuthenticationState>? ClientAuthState { get; set; }
+    // If users already authenticated, this will let user to pass through. 
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if ((await ClientAuthState!).User.Identity!.IsAuthenticated == true)
+                NavManager.NavigateTo("app/home", false, true);
+        }
+        catch 
+        { }
+    }
+
+}
